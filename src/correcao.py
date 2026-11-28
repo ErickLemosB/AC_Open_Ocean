@@ -62,6 +62,79 @@ def sol_alto_suficiente(angulos):
     return angulos["zenite_sol"] <= LIMITE_ZENITE_SOL
     #igual nosso água_suficiente, testa a altura do Sol.
 
+def corrigir_cena(bandas, agua, angulos, par=PAR_PADRAO):
+    #recebe a TOA (L1C), a máscara de água e os ângulos da cena; devolve a reflectância da água (ρw) por banda.
+    #fora da água o resultado fica NaN (sem valor), assim nuvem e margem não entram em médias depois.
+    mus = np.cos(np.radians(angulos["zenite_sol"]))
+    muv = np.cos(np.radians(angulos["zenite_visada"]))
+    massa_ar = 1 / mus + 1 / muv  #basicamente como luz passa no ar, do Sol para o satélite.
+
+
+    #dividimos em parte para não confundir durante a implementação.
+  
+    #Primeira parte: ozônio e Rayleigh: tiramos a absorção do ozônio e depois o espalhamento do ar limpo.
+    sem_rayleigh = {}
+    rayleigh = {}
+    for nome, onda in COMPRIMENTO_ONDA.items():
+        ozonio = np.exp(-K_OZONIO[nome] * OZONIO_DU / 1000 * massa_ar)  #transmitância do ozônio (1 = não absorve)
+        rayleigh[nome] = reflectancia_rayleigh(espessura_rayleigh(onda), angulos)
+        sem_rayleigh[nome] = np.where(agua, bandas[nome] / ozonio - rayleigh[nome], np.nan)
+
+
+  
+    #Segunda parte: pixel preto: no par NIR/SWIR (nossos infravermelhos) a água não reflete, então o que sobrou depois do Rayleigh é aerossol.
+    curta, longa = PARES[par]
+    validos = agua & (sem_rayleigh[curta] > 0) & (sem_rayleigh[longa] > 0)
+    if not validos.any():
+        raise ValueError(f"Nenhum pixel de água com aerossol positivo em {curta} e {longa}")
+    #α pela razão entre as duas bandas: ρa(λ) proporcional a λ^-α.
+    alfas = np.log(sem_rayleigh[curta][validos] / sem_rayleigh[longa][validos]) / \
+        np.log(COMPRIMENTO_ONDA[longa] / COMPRIMENTO_ONDA[curta])
+    alfa = float(np.clip(np.median(alfas), ALFA_MIN, ALFA_MAX))
+    #usamos um α só por cena (a mediana): nas bandas escuras o ruído do sensor deixa o α de cada pixel instável.
+    aerossol_longa = np.clip(sem_rayleigh[longa], 0, None)  #Aqui temos que cortar aerossol negativo, pois ele não existe; pode ter vindo de ruído ou do Rayleigh.
+
+    #Terceira parte: tiramos o aerossol de cada banda e dividimos pela transmitância difusa (luz que passa pelo ar, ida e volta).
+    refl_agua = {}
+    for nome, onda in COMPRIMENTO_ONDA.items():
+        aerossol = aerossol_longa * (onda / COMPRIMENTO_ONDA[longa]) ** -alfa
+        tau = espessura_rayleigh(onda)
+        transmitancia = np.exp(-tau / 2 / mus) * np.exp(-tau / 2 / muv)
+        refl_agua[nome] = (sem_rayleigh[nome] - aerossol) / transmitancia 
+    return refl_agua, {"alfa": alfa, "rayleigh": rayleigh, "par": par}
+
+
+if __name__ == "__main__":
+    #teste 6: correção atmosférica em todas as cenas.
+    from geometria import ler_angulos
+    from leitura import ler_cena, listar_cenas
+
+    #aqui primeiro vamos conferir as fórmulas com valores conhecidos da literatura.
+    assert abs(espessura_rayleigh(0.443) - 0.236) < 0.001
+    assert abs(espessura_rayleigh(0.865) - 0.0155) < 0.0005
+    assert abs(fresnel(0) - 0.021) < 0.001
+
+    todos_angulos = ler_angulos()
+    visivel = ["B01", "B02", "B03", "B04"]
+    for cena in listar_cenas():
+        angulos = todos_angulos[(cena["aoi"], cena["data"])]
+        if not sol_alto_suficiente(angulos):
+            print(f"{cena['aoi']:20s} {cena['data']}  pulada: Sol baixo (zênite {angulos['zenite_sol']:.1f}°)")
+            continue
+        bandas, tem_dado = ler_cena(cena["pasta_l1c"])
+        agua = calcular_mascara(bandas, tem_dado)["agua"]
+        if not agua_suficiente(agua, tem_dado):
+            print(f"{cena['aoi']:20s} {cena['data']}  pulada: pouca água (nuvem)")
+            continue
+        refl_agua, info = corrigir_cena(bandas, agua, angulos)
+        #aqui temos etapa importante de checar, o Rayleigh tem que ser menor que a TOA, senão a correção deixa a água "negativa" de cara.
+        rayleigh_ok = all(info["rayleigh"][nome] < np.median(bandas[nome][agua]) for nome in COMPRIMENTO_ONDA)
+        medianas = "  ".join(f"{nome} {np.nanmedian(refl_agua[nome]):.4f}" for nome in visivel)
+        negativos = np.mean([np.mean(refl_agua[nome][agua] < 0) for nome in visivel]) * 100
+        print(f"{cena['aoi']:20s} {cena['data']}  α {info['alfa']:.2f}  ρw: {medianas}  "
+              f"ρw<0 {negativos:4.1f}%  Rayleigh < TOA: {'sim' if rayleigh_ok else 'NÃO'}")
+
+
 
 
 
