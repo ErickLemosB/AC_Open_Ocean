@@ -23,7 +23,7 @@ def metricas(nosso, referencia):
         "rmse": round(float(np.sqrt((diferenca ** 2).mean())), 5),  #erro quadrático médio: viés e espalhamento juntos
         "correlacao": round(float(correlacao), 3),
         "negativos_nosso_pct": round(100 * float(np.mean(nosso < 0)), 2),  #reflectância negativa não existe na física
-        "negativos_l2a_pct": round(100 * float(np.mean(referencia < 0)), 2),
+        "zeros_l2a_pct": round(100 * float(np.mean(referencia == 0)), 2),
     }
 
 
@@ -60,11 +60,11 @@ if __name__ == "__main__":
 
     #resumo: média de cada métrica entre as cenas, banda por banda.
     print(f"\n{len(linhas) // len(set(l['banda'] for l in linhas))} cenas avaliadas. Média entre as cenas:")
-    print("banda  mediana nosso  mediana L2A     viés    RMSE      r   ρw<0 nosso  ρw<0 L2A")
+    print("banda  mediana nosso  mediana L2A    viés   RMSE    r   ρw<0 nosso    L2A = 0")
     for banda in dict.fromkeys(l["banda"] for l in linhas):  #dict.fromkeys mantém a ordem das bandas
         da_banda = [l for l in linhas if l["banda"] == banda]
         media = lambda chave: np.nanmean([l[chave] for l in da_banda])
         print(f"{banda:5s} {media('mediana_nosso'):13.4f} {media('mediana_l2a'):12.4f} {media('vies'):8.4f} "
               f"{media('rmse'):7.4f} {media('correlacao'):6.2f} {media('negativos_nosso_pct'):10.1f}% "
-              f"{media('negativos_l2a_pct'):8.1f}%")
+              f"{media('zeros_l2a_pct'):8.1f}%")
     print("métricas salvas em", ARQUIVO_METRICAS.relative_to(RAIZ))
