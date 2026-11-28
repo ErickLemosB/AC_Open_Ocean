@@ -103,6 +103,32 @@ def corrigir_cena(bandas, agua, angulos, par=PAR_PADRAO):
         refl_agua[nome] = (sem_rayleigh[nome] - aerossol) / transmitancia 
     return refl_agua, {"alfa": alfa, "rayleigh": rayleigh, "par": par}
 
+def arquivo_saida(cena):
+    return PASTA_SAIDA / f"{cena['aoi']}_{cena['data']}_rhow.tif"
+
+def salvar_correcao(refl_agua, info, cena):
+    #grava a cena num GeoTIFF só: cada banda do arquivo é uma banda do Sentinel, com o nome guardado na descrição.
+    #copiamos a georreferência (CRS e transform) de um TIFF da L1C, então o resultado abre no lugar certo (ex: QGIS).
+    modelo = sorted(Path(cena["pasta_l1c"]).glob("*.tiff"))[0]
+    with rasterio.open(modelo) as arquivo:
+        perfil = arquivo.profile
+    perfil.update(count=len(refl_agua), nodata=np.nan)
+    PASTA_SAIDA.mkdir(parents=True, exist_ok=True)
+    with rasterio.open(arquivo_saida(cena), "w", **perfil) as saida:
+        for indice, (nome, matriz) in enumerate(refl_agua.items(), start=1):
+            #arredondamos para 4 casas, a mesma precisão da L1C (reflectância guardada em passos de 0,0001).
+            #sem isso o arquivo fica ~2,5x maior e algumas cenas passariam de 100 MB (limite do GitHub).
+            saida.write(np.round(matriz, 4).astype("float32"), indice)
+            saida.set_band_description(indice, nome)
+        saida.update_tags(alfa=info["alfa"], par=info["par"])  #o α e o par usados ficam junto do resultado
+
+def ler_correcao(cena):
+    #lê de volta o GeoTIFF salvo: dicionário banda -> ρw (NaN fora da água) e o α da cena.
+    with rasterio.open(arquivo_saida(cena)) as arquivo:
+        refl_agua = {nome: arquivo.read(indice) for indice, nome in enumerate(arquivo.descriptions, start=1)}
+        alfa = float(arquivo.tags()["alfa"])
+    return refl_agua, alfa
+
 
 if __name__ == "__main__":
     #teste 6: correção atmosférica em todas as cenas.
@@ -133,6 +159,11 @@ if __name__ == "__main__":
         negativos = np.mean([np.mean(refl_agua[nome][agua] < 0) for nome in visivel]) * 100
         print(f"{cena['aoi']:20s} {cena['data']}  α {info['alfa']:.2f}  ρw: {medianas}  "
               f"ρw<0 {negativos:4.1f}%  Rayleigh < TOA: {'sim' if rayleigh_ok else 'NÃO'}")
+
+        salvar_correcao(refl_agua, info, cena)
+        relido, _ = ler_correcao(cena)  #confere se o arquivo guardou o que calculamos (até o arredondamento)
+        assert all(np.allclose(relido[nome], refl_agua[nome], rtol=0, atol=1e-4, equal_nan=True) for nome in refl_agua)
+    print("resultados salvos em", PASTA_SAIDA.relative_to(RAIZ))
 
 
 
