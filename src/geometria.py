@@ -68,7 +68,7 @@ def ler_angulos():
                 for linha in csv.DictReader(arquivo)}
 
 
-if __name__ == "__main__":
+"""if __name__ == "__main__":
     #teste 5: consulta o STAC para todas as cenas e salva o CSV (primeira vez precisa de internet).
     linhas = []
     for cena in listar_cenas():
@@ -82,7 +82,7 @@ if __name__ == "__main__":
         escritor = csv.DictWriter(arquivo, fieldnames=linhas[0].keys())
         escritor.writeheader()
         escritor.writerows(linhas)
-    print("ângulos salvos em", ARQUIVO_ANGULOS.relative_to(RAIZ))
+    print("ângulos salvos em", ARQUIVO_ANGULOS.relative_to(RAIZ))"""
 
 
 
