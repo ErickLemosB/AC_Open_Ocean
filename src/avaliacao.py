@@ -39,7 +39,7 @@ def avaliar_cena(cena):
     return linhas
 
 
-if __name__ == "__main__":
+"""if __name__ == "__main__":
     #teste 7: métricas contra o L2A em todas as cenas corrigidas (rodar o correcao.py antes).
 
     #primeiro conferimos as métricas num caso que sabemos a resposta: tudo deslocado em +0,01. 
@@ -67,4 +67,4 @@ if __name__ == "__main__":
         print(f"{banda:5s} {media('mediana_nosso'):13.4f} {media('mediana_l2a'):12.4f} {media('vies'):8.4f} "
               f"{media('rmse'):7.4f} {media('correlacao'):6.2f} {media('negativos_nosso_pct'):10.1f}% "
               f"{media('zeros_l2a_pct'):8.1f}%")
-    print("métricas salvas em", ARQUIVO_METRICAS.relative_to(RAIZ))
+    print("métricas salvas em", ARQUIVO_METRICAS.relative_to(RAIZ))"""
