@@ -240,7 +240,7 @@ def figura_falha_mascara(cena, angulos):
     salvar(fig, f"falha_mascara_{cena['aoi']}_{cena['data']}.png")
 
 
-if __name__ == "__main__":
+"""if __name__ == "__main__":
     #teste 9: figuras dos resultados (rodar correcao.py e experimentos.py antes).
     todos_angulos = ler_angulos()
     linhas, validacao = ler_csv(ARQUIVO_EXPERIMENTOS), ler_csv(ARQUIVO_VALIDACAO)
@@ -257,4 +257,4 @@ if __name__ == "__main__":
     for cena in fora:
         angulos = todos_angulos[(cena["aoi"], cena["data"])]
         if sol_alto_suficiente(angulos):
-            figura_falha_mascara(cena, angulos)  #a que sobra fora com Sol alto é a da máscara (China 27/06)
+            figura_falha_mascara(cena, angulos)  #a que sobra fora com Sol alto é a da máscara (China 27/06)"""
