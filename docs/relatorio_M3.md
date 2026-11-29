@@ -440,11 +440,19 @@ O histórico do Git preserva as três etapas, e os relatórios anteriores contin
 
 ### 11.1 Contribuições
 
-(seção a completar pelo grupo)
+Na reta final do projeto, ao invés dos 3 focarem juntos em uma coisa, como tinha sido feito até agora, cada um pegou uma atividade e fez sozinho, para somar no final
 
 ### 11.2 Uso de IA generativa
 
-(seção a completar pelo grupo — ver `AI_Usage` na raiz do repositório)
+Sobre o uso de IA Generativa nesse trabalho: 
+ 1. Tipo usado: Claude code
+ 2. Para quais fins?: 
+  2.1 Commit automático do Dataset (montado manualmente).
+  2.2 Gerar material de estudo para melhor entendimento dos assuntos abordados.
+  2.3 Gerar exemplos de código para melhor entendimento do desenvolvimento.
+  2.4 Auxílio no desenvolvimento do código para eventuais dúvidas durante o processo.
+  2.5 Gerar o molde base do código nos padrões solicitados.
+(Nota: Ouve uso do copilot para automatizar a descricao de alguns commits pela praticidade)
 
 ## 12. Referências e instruções de reprodução
 
