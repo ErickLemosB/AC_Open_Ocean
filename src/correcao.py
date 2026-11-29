@@ -88,21 +88,22 @@ def corrigir_cena(bandas, agua, angulos, par=PAR_PADRAO):
 
   
     #Segunda parte: pixel preto: no par NIR/SWIR (nossos infravermelhos) a água não reflete, então o que sobrou depois do Rayleigh é aerossol.
-    curta, longa = PARES[par]
-    validos = agua & (sem_rayleigh[curta] > 0) & (sem_rayleigh[longa] > 0)
-    if not validos.any():
-        raise ValueError(f"Nenhum pixel de água com aerossol positivo em {curta} e {longa}")
-    #α pela razão entre as duas bandas: ρa(λ) proporcional a λ^-α.
-    alfas = np.log(sem_rayleigh[curta][validos] / sem_rayleigh[longa][validos]) / \
-        np.log(COMPRIMENTO_ONDA[longa] / COMPRIMENTO_ONDA[curta])
-    alfa = float(np.clip(np.median(alfas), ALFA_MIN, ALFA_MAX))
-    #usamos um α só por cena (a mediana): nas bandas escuras o ruído do sensor deixa o α de cada pixel instável.
-    aerossol_longa = np.clip(sem_rayleigh[longa], 0, None)  #Aqui temos que cortar aerossol negativo, pois ele não existe; pode ter vindo de ruído ou do Rayleigh.
-
+      alfa = np.nan
+    #com par=None pulamos esta parte (aerossol = 0): sobra só ozônio + Rayleigh, que é o baseline da parte 9.
+      if par is not None:
+      curta, longa = PARES[par]
+      validos = agua & (sem_rayleigh[curta] > 0) & (sem_rayleigh[longa] > 0)
+      if not validos.any():
+          raise ValueError(f"Nenhum pixel de água com aerossol positivo em {curta} e {longa}")
+        #α pela razão entre as duas bandas: ρa(λ) proporcional a λ^-α.
+      alfas = np.log(sem_rayleigh[curta][validos] / sem_rayleigh[longa][validos]) / \ np.log(COMPRIMENTO_ONDA[longa] / COMPRIMENTO_ONDA[curta])
+        alfa = float(np.clip(np.median(alfas), ALFA_MIN, ALFA_MAX))
+        #usamos um α só por cena (a mediana): nas bandas escuras o ruído do sensor deixa o α de cada pixel instável.
+        aerossol_longa = np.clip(sem_rayleigh[longa], 0, None)  #Aqui temos que cortar aerossol negativo, pois ele não existe; pode ter vindo de ruído ou do Rayleigh.
     #Terceira parte: tiramos o aerossol de cada banda e dividimos pela transmitância difusa (luz que passa pelo ar, ida e volta).
     refl_agua = {}
     for nome, onda in COMPRIMENTO_ONDA.items():
-        aerossol = aerossol_longa * (onda / COMPRIMENTO_ONDA[longa]) ** -alfa
+        aerossol = 0 if par is None else aerossol_longa * (onda / COMPRIMENTO_ONDA[longa]) ** -alfa
         tau = espessura_rayleigh(onda)
         transmitancia = np.exp(-tau / 2 / mus) * np.exp(-tau / 2 / muv)
         refl_agua[nome] = (sem_rayleigh[nome] - aerossol) / transmitancia 
