@@ -1,8 +1,11 @@
 import numpy as np
+from pathlib import Path, 
+import rasterio 
+from leitura import RAIZ
 
 from mascara import agua_suficiente, calcular_mascara
 
-COMPRIMENTO_ONDE = {"B01": 0.443, "B02": 0.490, "B03": 0.560, "B04": 0.665, "B05": 0.705, "B06": 0.740,
+COMPRIMENTO_ONDA = {"B01": 0.443, "B02": 0.490, "B03": 0.560, "B04": 0.665, "B05": 0.705, "B06": 0.740,
                     "B07": 0.783, "B08": 0.842, "B8A": 0.865, "B11": 1.610, "B12": 2.190}
 #centro das bandas em micrômetros.
 
