@@ -85,7 +85,7 @@ def salvar_csv(caminho, linhas):
         escritor.writerows(linhas)
 
 
-if __name__ == "__main__":
+"""if __name__ == "__main__":
     #teste 8: baseline, ablação e testes de validação em todas as cenas corrigíveis.
     todos_angulos = ler_angulos()
 
@@ -144,4 +144,4 @@ if __name__ == "__main__":
               f"{media('mediana_nosso', ['B11']):7.4f}  {media('mediana_nosso', ['B12']):7.4f}")
     l2a = lambda banda: np.mean([l["mediana_l2a"] for l in linhas if l["config"] == "nir" and l["banda"] == banda])
     print(f"{'L2A':9s} {l2a('B02'):7.4f}{'':43s}{l2a('B8A'):7.4f}  {l2a('B11'):7.4f}  {l2a('B12'):7.4f}")
-    print("salvos:", ARQUIVO_EXPERIMENTOS.relative_to(RAIZ), "e", ARQUIVO_VALIDACAO.relative_to(RAIZ))
+    print("salvos:", ARQUIVO_EXPERIMENTOS.relative_to(RAIZ), "e", ARQUIVO_VALIDACAO.relative_to(RAIZ))"""
