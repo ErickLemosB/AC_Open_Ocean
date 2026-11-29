@@ -1,6 +1,6 @@
 import csv
 import json
-import urllib.rquest
+import urllib.request
 from pathlib import Path
 
 import rasterio
